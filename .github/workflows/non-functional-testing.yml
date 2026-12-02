@@ -1,0 +1,52 @@
+name: WAGENS Non-Functional Automated Testing
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  non-functional-testing:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./WAGENS
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Non-Functional Playwright tests
+        run: npx playwright test tests/non-functional.spec.js --reporter=html
+
+      - name: Run Lighthouse Non-Functional Audit
+        run: |
+          npx -y http-server . -p 8080 &
+          sleep 3
+          npx -y lighthouse http://localhost:8080 --output=html --output-path=./lighthouse-report.html --chrome-flags="--headless --no-sandbox"
+
+      - name: Upload Non-Functional Playwright Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: non-functional-playwright-report
+          path: WAGENS/playwright-report/
+
+      - name: Upload Lighthouse Audit Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-non-functional-report
+          path: WAGENS/lighthouse-report.html
